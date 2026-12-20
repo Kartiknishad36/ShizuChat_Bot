@@ -2,12 +2,6 @@ import asyncio
 import logging
 import time
 
-# Pehle loop bana do
-try:
-    asyncio.get_event_loop()
-except RuntimeError:
-    asyncio.set_event_loop(asyncio.new_event_loop())
-
 from motor.motor_asyncio import AsyncIOMotorClient as MongoCli
 from pymongo import MongoClient
 from pyrogram import Client
@@ -15,15 +9,23 @@ from pyrogram.enums import ParseMode
 
 import config
 
-# Abg ko hata de - yehi uvloop wapas la raha tha
-# try:
-#     from Abg import patch
-# except Exception as e:
-#     logging.getLogger(__name__).warning(f"Abg patch skipped: {e}")
+# --- FIX 1: Abg wapas + uvloop wala loop ---
+try:
+    from Abg import patch  # noqa: F401
+    import uvloop
+    uvloop.install()
+    # Abg ke baad uvloop ka loop banana ZARURI hai, warna event loop error aayega
+    asyncio.set_event_loop(uvloop.new_event_loop())
+except Exception as e:
+    logging.getLogger(__name__).warning(f"Abg patch skipped: {e}")
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
 
 from shizuchat.userbot.userbot import Userbot
 
-# Abg ke baad phir se loop fix karo
+# Abg ke baad phir se loop check
 try:
     asyncio.get_event_loop()
 except RuntimeError:
@@ -120,7 +122,7 @@ async def get_idclone_owner(clone_id):
 
 class shizuchat(Client):
     def __init__(self):
-        # SABSE IMPORTANT FIX - Client banne se just pehle loop banao
+        # --- FIX 2: Client banne se just pehle loop ---
         try:
             asyncio.get_event_loop()
         except RuntimeError:

@@ -1,33 +1,23 @@
 from motor.motor_asyncio import AsyncIOMotorClient as _mongo_client_
 from pymongo import MongoClient
-from pyrogram import Client
+import logging
 
 import config
 
+LOGGER = logging.getLogger(__name__)
 
-TEMP_MONGODB = "mongodb+srv://BADMUNDA:BADMYDAD@badhacker.i5nw9na.mongodb.net/"
-
-
-if config.MONGO_URL is None:
-    LOGGER(__name__).warning(
-        "ʏᴏᴜʀ ᴍᴏɴɢᴏ ᴅᴇᴀᴅ, ʏᴏᴜʀ ʙᴏᴛ ᴡᴏʀᴋ ᴏɴ sʜɪᴢᴜᴄʜᴀᴛ ᴍᴏɴɢᴏ"
-    )
-    temp_client = Client(
-        "shizuchatbot",
-        bot_token=config.BOT_TOKEN,
-        api_id=config.API_ID,
-        api_hash=config.API_HASH,
-    )
-    temp_client.start()
-    info = temp_client.get_me()
-    username = info.username
-    temp_client.stop()
-    _mongo_async_ = _mongo_client_(TEMP_MONGODB)
-    _mongo_sync_ = MongoClient(TEMP_MONGODB)
-    mongodb = _mongo_async_[username]
-    pymongodb = _mongo_sync_[username]
+if not config.MONGO_URL:
+    LOGGER.error("MONGO_URL missing — database features disabled")
+    mongodb = None
+    pymongodb = None
 else:
-    _mongo_async_ = _mongo_client_(config.MONGO_URL)
-    _mongo_sync_ = MongoClient(config.MONGO_URL)
-    mongodb = _mongo_async_.BADMUSIC
-    pymongodb = _mongo_sync_.BADMUSIC
+    try:
+        _mongo_async_ = _mongo_client_(config.MONGO_URL)
+        _mongo_sync_ = MongoClient(config.MONGO_URL)
+        mongodb = _mongo_async_.BADMUSIC
+        pymongodb = _mongo_sync_.BADMUSIC
+        LOGGER.info("database.mongo connected")
+    except Exception as e:
+        LOGGER.error(f"database.mongo failed: {e}")
+        mongodb = None
+        pymongodb = None

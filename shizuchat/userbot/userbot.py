@@ -1,49 +1,46 @@
-import asyncio
-from os import getenv
-from config import OWNER_ID
-from dotenv import load_dotenv
+import logging
 from pyrogram import Client
 import config
 
+LOGGER = logging.getLogger(__name__)
 
-class Userbot(Client):
+
+class Userbot:
     def __init__(self):
-        self.one = Client(
-            name="BADAss1",
-            api_id=config.API_ID,
-            api_hash=config.API_HASH,
-            session_string=str(config.STRING1),
-            no_updates=False,
-            plugins=dict(root="shizuchat.user"),
-        )
-        
+        self.one = None
+        if config.STRING1:
+            self.one = Client(
+                name="BADAss1",
+                api_id=config.API_ID,
+                api_hash=config.API_HASH,
+                session_string=str(config.STRING1),
+                no_updates=False,
+                plugins=dict(root="shizuchat.user"),
+            )
 
     async def start(self):
-        print(f"ꜱᴛᴀʀᴛɪɴɢ ɪᴅ ᴄʜᴀᴛʙᴏᴛ...")
-
-        if config.STRING1:
-            await self.one.start()
-            try:
-                await self.one.join_chat("PBX_CHAT")
-                await self.one.join_chat("HEROKUBIN_01")
-                await self.one.join_chat("ll_BAD_MUNDA_WORLD_ll ")
-                await self.one.join_chat("ll_BAD_ABOUT_ll")
-
-            except:
-                pass
-
+        if not config.STRING1 or not self.one:
+            LOGGER.info("STRING_SESSION not set — id-chatbot skipped")
+            return
+        LOGGER.info("Starting id-chatbot...")
+        await self.one.start()
+        try:
+            for chat in ("PBX_CHAT", "HEROKUBIN_01"):
+                try:
+                    await self.one.join_chat(chat)
+                except Exception:
+                    pass
             self.one.id = self.one.me.id
             self.one.name = self.one.me.mention
             self.one.username = self.one.me.username
-     
-            print(f"ɪᴅ-ᴄʜᴀᴛʙᴏᴛ ꜱᴛᴀʀᴛᴇᴅ ᴀꜱ {self.one.me.first_name}")
-            
-        
+            LOGGER.info(f"Id-chatbot started as {self.one.me.first_name}")
+        except Exception as e:
+            LOGGER.error(f"id-chatbot start error: {e}")
 
     async def stop(self):
-        LOGGER(__name__).info(f"ꜱᴛᴏᴘᴘɪɴɢ ɪᴅ-ᴄʜᴀᴛʙᴏᴛ...")
+        LOGGER.info("Stopping id-chatbot...")
         try:
-            if config.STRING1:
+            if self.one:
                 await self.one.stop()
-        except:
+        except Exception:
             pass

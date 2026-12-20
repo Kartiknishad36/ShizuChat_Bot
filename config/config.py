@@ -40,3 +40,6 @@ UPSTREAM_REPO = getenv(
     "https://github.com/Kartiknishad36/ShizuChat_Bot",
 )
 UPSTREAM_BRANCH = getenv("UPSTREAM_BRANCH", "main")
+
+# alias for older modules
+MONGO_DB_URI = MONGO_URL

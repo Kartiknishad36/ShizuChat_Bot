@@ -1,17 +1,25 @@
 import logging
 import time
-from pymongo import MongoClient
-from Abg import patch
-from shizuchat.userbot.userbot import Userbot
+
 from motor.motor_asyncio import AsyncIOMotorClient as MongoCli
+from pymongo import MongoClient
 from pyrogram import Client
 from pyrogram.enums import ParseMode
+
 import config
-import uvloop
-import time
-ID_CHATBOT = None
-CLONE_OWNERS = {}
-uvloop.install()
+
+try:
+    from Abg import patch  # noqa: F401
+except Exception as e:
+    logging.getLogger(__name__).warning(f"Abg patch skipped: {e}")
+
+from shizuchat.userbot.userbot import Userbot
+
+try:
+    import uvloop
+    uvloop.install()
+except Exception:
+    pass
 
 logging.basicConfig(
     format="[%(asctime)s - %(levelname)s] - %(name)s - %(message)s",
@@ -19,60 +27,97 @@ logging.basicConfig(
     handlers=[logging.FileHandler("log.txt"), logging.StreamHandler()],
     level=logging.INFO,
 )
-
 logging.getLogger("pyrogram").setLevel(logging.ERROR)
 LOGGER = logging.getLogger(__name__)
-boot = time.time()
-mongodb = MongoCli(config.MONGO_URL)
-db = mongodb.Anonymous
-mongo = MongoClient(config.MONGO_URL)
-OWNER = config.OWNER_ID
-_boot_ = time.time()
-clonedb = None
-def dbb():
-    global db
-    global clonedb
-    clonedb = {}
-    db = {}
 
-cloneownerdb = db.clone_owners
+boot = time.time()
+_boot_ = time.time()
+ID_CHATBOT = None
+CLONE_OWNERS = {}
+OWNER = config.OWNER_ID
+clonedb = {}
+
+if not config.MONGO_URL:
+    LOGGER.error("MONGO_URL is missing! Set it in Railway variables.")
+    mongodb = None
+    db = None
+    mongo = None
+    cloneownerdb = None
+else:
+    try:
+        mongodb = MongoCli(config.MONGO_URL)
+        db = mongodb.Anonymous
+        mongo = MongoClient(config.MONGO_URL)
+        cloneownerdb = db.clone_owners
+        LOGGER.info("MongoDB connected.")
+    except Exception as e:
+        LOGGER.error(f"MongoDB connect failed: {e}")
+        mongodb = None
+        db = None
+        mongo = None
+        cloneownerdb = None
+
+
+def dbb():
+    global db, clonedb
+    clonedb = {}
+
 
 async def load_clone_owners():
-    async for entry in cloneownerdb.find():
-        bot_id = entry["bot_id"]
-        user_id = entry["user_id"]
-        CLONE_OWNERS[bot_id] = user_id
+    if cloneownerdb is None:
+        LOGGER.warning("clone owners skipped (no mongo)")
+        return
+    try:
+        async for entry in cloneownerdb.find():
+            bot_id = entry.get("bot_id")
+            user_id = entry.get("user_id")
+            if bot_id is not None and user_id is not None:
+                CLONE_OWNERS[bot_id] = user_id
+    except Exception as e:
+        LOGGER.error(f"load_clone_owners: {e}")
+
 
 async def save_clonebot_owner(bot_id, user_id):
+    if cloneownerdb is None:
+        return
     await cloneownerdb.update_one(
         {"bot_id": bot_id},
         {"$set": {"user_id": user_id}},
-        upsert=True
+        upsert=True,
     )
+
+
 async def get_clone_owner(bot_id):
+    if cloneownerdb is None:
+        return None
     data = await cloneownerdb.find_one({"bot_id": bot_id})
-    if data:
-        return data["user_id"]
-    return None
+    return data.get("user_id") if data else None
+
 
 async def delete_clone_owner(bot_id):
+    if cloneownerdb is None:
+        return
     await cloneownerdb.delete_one({"bot_id": bot_id})
     CLONE_OWNERS.pop(bot_id, None)
 
+
 async def save_idclonebot_owner(clone_id, user_id):
+    if cloneownerdb is None:
+        return
     await cloneownerdb.update_one(
         {"clone_id": clone_id},
         {"$set": {"user_id": user_id}},
-        upsert=True
+        upsert=True,
     )
 
-async def get_idclone_owner(clone_id):
-    data = await cloneownerdb.find_one({"clone_id": clone_id})
-    if data:
-        return data["user_id"]
-    return None
 
-    
+async def get_idclone_owner(clone_id):
+    if cloneownerdb is None:
+        return None
+    data = await cloneownerdb.find_one({"clone_id": clone_id})
+    return data.get("user_id") if data else None
+
+
 class shizuchat(Client):
     def __init__(self):
         super().__init__(
@@ -81,7 +126,7 @@ class shizuchat(Client):
             api_hash=config.API_HASH,
             bot_token=config.BOT_TOKEN,
             in_memory=True,
-            parse_mode=ParseMode.DEFAULT,
+            parse_mode=ParseMode.HTML,
         )
 
     async def start(self):
@@ -90,9 +135,10 @@ class shizuchat(Client):
         self.name = self.me.first_name + " " + (self.me.last_name or "")
         self.username = self.me.username
         self.mention = self.me.mention
-        
+
     async def stop(self):
         await super().stop()
+
 
 def get_readable_time(seconds: int) -> str:
     count = 0
@@ -116,6 +162,7 @@ def get_readable_time(seconds: int) -> str:
     time_list.reverse()
     ping_time += ":".join(time_list)
     return ping_time
+
 
 shizuchat = shizuchat()
 userbot = Userbot()

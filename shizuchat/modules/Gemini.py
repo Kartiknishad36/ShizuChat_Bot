@@ -1,34 +1,38 @@
-import requests
-from BadAPI import api
+from shizuchat import shizuchat
+try:
+    from BadAPI import api
+except Exception:
+    class _FakeAPI:
+        async def bard(self, *a, **k):
+            return "BadAPI not installed"
+        async def gemini(self, *a, **k):
+            return "BadAPI not installed"
+        async def chatgpt(self, *a, **k):
+            return "BadAPI not installed"
+        def __getattr__(self, name):
+            async def _(*a, **k):
+                return "BadAPI not installed"
+            return _
+    api = _FakeAPI()
 from pyrogram import filters
 from pyrogram.enums import ChatAction
-from shizuchat import shizuchat
-from shizuchat import shizuchat as app
+from pyrogram.types import Message
+from config import *
+from config import OWNER_USERNAME
+from shizuchat.modules.helpers.inline import DEV_OP
 
-@shizuchat.on_cmd(["gemini"])
-async def gemini_handler(client, message):
-    await app.send_chat_action(message.chat.id, ChatAction.TYPING)
-    if (
-        message.text.startswith(f"/gemini@{app.username}")
-        and len(message.text.split(" ", 1)) > 1
-    ):
-        user_input = message.text.split(" ", 1)[1]
-    elif message.reply_to_message and message.reply_to_message.text:
-        user_input = message.reply_to_message.text
+@shizuchat.on_message(filters.command(["gemini", "bard", "gpt"], prefixes=["+", ".", "/", "?", "$", "#", "!"]))
+async def gemini_hnda(client, message: Message):
+    if len(message.command) < 2 and not message.reply_to_message:
+        await message.reply_text("Example:\n\n`/gemini where is tajmahal?`")
+        return
+    if message.reply_to_message and message.reply_to_message.text:
+        user_text = message.reply_to_message.text
     else:
-        if len(message.command) > 1:
-            user_input = " ".join(message.command[1:])
-        else:
-            await message.reply_text("ᴇxᴀᴍᴘʟᴇ :- `/gemini who is lord ram`")
-            return
-
+        user_text = " ".join(message.command[1:])
+    await client.send_chat_action(message.chat.id, ChatAction.TYPING)
     try:
-        response = api.gemini(user_input)
-        await app.send_chat_action(message.chat.id, ChatAction.TYPING)
-        x = response["results"]
-        if x:
-            await message.reply_text(x, quote=True)
-        else:
-            await message.reply_text("sᴏʀʀʏ sɪʀ! ᴘʟᴇᴀsᴇ Tʀʏ ᴀɢᴀɪɴ")
-    except requests.exceptions.RequestException as e:
-        pass
+        results = await api.gemini(user_text)
+        await message.reply_text(results)
+    except Exception as e:
+        await message.reply_text(f"error: {e}")

@@ -1,3 +1,11 @@
+import asyncio
+# --- FIX: uvloop hata diya, normal loop bana diya ---
+asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
+try:
+    asyncio.get_event_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
+
 import logging
 import time
 
@@ -15,12 +23,7 @@ except Exception as e:
 
 from shizuchat.userbot.userbot import Userbot
 
-try:
-    import uvloop
-
-    uvloop.install()
-except Exception:
-    pass
+# uvloop.install() -> YEHI ERROR DE RAHA THA, ISLIYE HATA DIYA
 
 logging.basicConfig(
     format="[%(asctime)s - %(levelname)s] - %(name)s - %(message)s",
@@ -58,11 +61,9 @@ else:
         mongo = None
         cloneownerdb = None
 
-
 def dbb():
     global db, clonedb
     clonedb = {}
-
 
 async def load_clone_owners():
     if cloneownerdb is None:
@@ -77,7 +78,6 @@ async def load_clone_owners():
     except Exception as e:
         LOGGER.error(f"load_clone_owners: {e}")
 
-
 async def save_clonebot_owner(bot_id, user_id):
     if cloneownerdb is None:
         return
@@ -87,20 +87,17 @@ async def save_clonebot_owner(bot_id, user_id):
         upsert=True,
     )
 
-
 async def get_clone_owner(bot_id):
     if cloneownerdb is None:
         return None
     data = await cloneownerdb.find_one({"bot_id": bot_id})
     return data.get("user_id") if data else None
 
-
 async def delete_clone_owner(bot_id):
     if cloneownerdb is None:
         return
     await cloneownerdb.delete_one({"bot_id": bot_id})
     CLONE_OWNERS.pop(bot_id, None)
-
 
 async def save_idclonebot_owner(clone_id, user_id):
     if cloneownerdb is None:
@@ -111,13 +108,11 @@ async def save_idclonebot_owner(clone_id, user_id):
         upsert=True,
     )
 
-
 async def get_idclone_owner(clone_id):
     if cloneownerdb is None:
         return None
     data = await cloneownerdb.find_one({"clone_id": clone_id})
     return data.get("user_id") if data else None
-
 
 class shizuchat(Client):
     def __init__(self):
@@ -145,7 +140,6 @@ class shizuchat(Client):
     async def stop(self):
         await super().stop()
 
-
 def get_readable_time(seconds: int) -> str:
     count = 0
     ping_time = ""
@@ -168,7 +162,6 @@ def get_readable_time(seconds: int) -> str:
     time_list.reverse()
     ping_time += ":".join(time_list)
     return ping_time
-
 
 shizuchat = shizuchat()
 userbot = Userbot()

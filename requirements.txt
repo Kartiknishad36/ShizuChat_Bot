@@ -22,4 +22,4 @@ Flask
 uvloop
 langdetect
 gitpython
-git+https://github.com/badmunda98/BadAPI
+# BadAPI is vendored locally as ./BadAPI (git upstream often fails on Railway)

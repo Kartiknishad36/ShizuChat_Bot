@@ -17,6 +17,7 @@ from shizuchat.userbot.userbot import Userbot
 
 try:
     import uvloop
+
     uvloop.install()
 except Exception:
     pass
@@ -120,6 +121,11 @@ async def get_idclone_owner(clone_id):
 
 class shizuchat(Client):
     def __init__(self):
+        # defaults so modules/helpers can import before start()
+        self.id = 0
+        self.name = "ShizuChat"
+        self.username = "ShizuChatBot"
+        self.mention = "ShizuChat"
         super().__init__(
             name="shizuchat",
             api_id=config.API_ID,
@@ -133,7 +139,7 @@ class shizuchat(Client):
         await super().start()
         self.id = self.me.id
         self.name = self.me.first_name + " " + (self.me.last_name or "")
-        self.username = self.me.username
+        self.username = self.me.username or "ShizuChatBot"
         self.mention = self.me.mention
 
     async def stop(self):

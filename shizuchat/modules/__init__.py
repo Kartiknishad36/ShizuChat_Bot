@@ -4,13 +4,14 @@ from os.path import basename, dirname, isfile
 
 def __list_all_modules():
     mod_paths = glob.glob(dirname(__file__) + "/*.py")
-
-    all_modules = [
-        basename(f)[:-3]
-        for f in mod_paths
-        if isfile(f) and f.endswith(".py") and not f.endswith("__init__.py")
-    ]
-
+    all_modules = []
+    for f in mod_paths:
+        if not isfile(f) or not f.endswith(".py") or f.endswith("__init__.py"):
+            continue
+        name = basename(f)[:-3]
+        if not name.isidentifier():
+            continue
+        all_modules.append(name)
     return all_modules
 
 

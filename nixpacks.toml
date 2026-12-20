@@ -1,0 +1,5 @@
+[start]
+cmd = "python3 -m shizuchat"
+
+[variables]
+PYTHONUNBUFFERED = "1"

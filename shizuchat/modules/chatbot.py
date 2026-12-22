@@ -121,7 +121,7 @@ async def get_chat_language(chat_id):
 
 
 @shizuchat.on_message(
-    filters.incoming & ~filters.bot & ~filters.via_bot & ~filters.service & ~filters.command([]),
+    filters.incoming & ~filters.bot & ~filters.via_bot & ~filters.service,
     group=50,
 )
 async def chatbot_response(client: Client, message: Message):

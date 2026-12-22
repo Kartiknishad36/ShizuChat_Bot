@@ -10,7 +10,7 @@ from pyrogram.types import BotCommand
 
 import config
 from config import OWNER_ID
-from shizuchat import LOGGER, shizuchat, userbot, load_clone_owners
+from shizuchat import LOGGER, load_clone_owners, shizuchat, userbot
 from shizuchat.modules import ALL_MODULES
 from shizuchat.modules.Clone import restart_bots
 from shizuchat.modules.Id_chatbot import restart_idchatbots
@@ -50,12 +50,21 @@ async def anony_boot():
         except Exception as e:
             LOGGER.error(f"Failed import {all_module}: {e}")
 
+    # chatbot reply cache (after chatbot module import)
+    try:
+        from shizuchat.modules.chatbot import load_replies_cache
+
+        await load_replies_cache()
+    except Exception as e:
+        LOGGER.error(f"chatbot cache load failed: {e}")
+
     try:
         await shizuchat.set_bot_commands(
             commands=[
                 BotCommand("start", "✧ start the bot ✧"),
                 BotCommand("help", "✧ get the help menu ✧"),
                 BotCommand("ping", "✧ check if bot is alive ✧"),
+                BotCommand("chatbot", "✧ enable/disable chatbot ✧"),
                 BotCommand("shipping", "✧ couples of day ✧"),
                 BotCommand("rankings", "✧ user msg leaderboard ✧"),
             ]
@@ -65,6 +74,7 @@ async def anony_boot():
         LOGGER.error(f"Failed to set bot commands: {ex}")
 
     LOGGER.info(f"@{getattr(shizuchat, 'username', 'bot')} Started.")
+    LOGGER.info(f"Loaded modules: {', '.join(ALL_MODULES)}")
     await idle()
 
 
